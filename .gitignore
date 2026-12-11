@@ -1,0 +1,42 @@
+﻿# Java / Maven
+**/target/
+*.class
+*.jar
+*.war
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.project
+.classpath
+.settings/
+
+# Logs
+*.log
+logs/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa
+id_rsa.pub
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Runtime / profiling outputs
+*.hprof
+*.jfr
+
+# Performance test generated results
+performance-tests/results/
+
+# Temporary files
+*.tmp
+*.bak

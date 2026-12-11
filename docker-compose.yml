@@ -1,0 +1,127 @@
+services:
+  backend-1:
+    build:
+      context: ./backend-server
+      dockerfile: Dockerfile
+    image: adaptlb/backend-server:local
+    container_name: adaptlb-backend-1
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+    environment:
+      SERVER_PORT: "8081"
+      BACKEND_INSTANCE_ID: backend-1
+      SIMULATION_ENABLED: "false"
+    ports:
+      - "8081:8081"
+
+  backend-2:
+    build:
+      context: ./backend-server
+      dockerfile: Dockerfile
+    image: adaptlb/backend-server:local
+    container_name: adaptlb-backend-2
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+    environment:
+      SERVER_PORT: "8082"
+      BACKEND_INSTANCE_ID: backend-2
+      SIMULATION_ENABLED: "false"
+    ports:
+      - "8082:8082"
+
+  backend-3:
+    build:
+      context: ./backend-server
+      dockerfile: Dockerfile
+    image: adaptlb/backend-server:local
+    container_name: adaptlb-backend-3
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+    environment:
+      SERVER_PORT: "8083"
+      BACKEND_INSTANCE_ID: backend-3
+      SIMULATION_ENABLED: "false"
+    ports:
+      - "8083:8083"
+
+  load-balancer:
+    build:
+      context: ./load-balancer
+      dockerfile: Dockerfile
+    image: adaptlb/load-balancer:local
+    container_name: adaptlb-load-balancer
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+    environment:
+      LOADBALANCER_BACKENDS_0: http://backend-1:8081
+      LOADBALANCER_BACKENDS_1: http://backend-2:8082
+      LOADBALANCER_BACKENDS_2: http://backend-3:8083
+      LOADBALANCER_STRATEGY: adaptive
+    ports:
+      - "8080:8080"
+    depends_on:
+      backend-1:
+        condition: service_healthy
+      backend-2:
+        condition: service_healthy
+      backend-3:
+        condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:v3.4.0
+    container_name: adaptlb-prometheus
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+    user: "65534:65534"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      load-balancer:
+        condition: service_healthy
+      backend-1:
+        condition: service_healthy
+      backend-2:
+        condition: service_healthy
+      backend-3:
+        condition: service_healthy
+
+  grafana:
+    image: grafana/grafana:11.6.0
+    container_name: adaptlb-grafana
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:?set GRAFANA_ADMIN_USER in environment or .env}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in environment or .env}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus-data:
+  grafana-data:

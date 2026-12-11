@@ -1,0 +1,4 @@
+services:
+  load-balancer:
+    environment:
+      LOADBALANCER_STRATEGY: ${LOADBALANCER_STRATEGY:-adaptive}
