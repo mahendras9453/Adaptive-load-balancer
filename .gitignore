@@ -35,7 +35,7 @@ Desktop.ini
 *.jfr
 
 # Performance test generated results
-performance-tests/results/
+!performance-tests/results/
 
 # Temporary files
 *.tmp
